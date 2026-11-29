@@ -163,7 +163,7 @@ pub fn handle_input(event: &InputEvent, state: &mut AppState) -> bool {
                 // Load chapter and go to reader
                 let osis = books::OSIS_BOOK_CODES[state.selected_book].to_lowercase();
                 let chapter = state.selected_chapter;
-                if let Some(verses) = crate::bsb_loader::load_chapter(&osis, chapter) {
+                if let Some(verses) = crate::kjv_loader::load_chapter(&osis, chapter) {
                     let start_verse = if state.verse_select_mode == VerseSelectMode::All {
                         0
                     } else {
@@ -197,7 +197,7 @@ pub fn handle_input(event: &InputEvent, state: &mut AppState) -> bool {
                     state.reader_came_from_collection = false;
                     state.current_view = AppView::Reader;
                 } else {
-                    state.set_toast("No BSB data");
+                    state.set_toast("No KJV data");
                 }
             }
         }

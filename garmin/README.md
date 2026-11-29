@@ -1,7 +1,9 @@
 # Garmin Connect IQ — Bible BSB
 
-Monkey C watch app for the Berean Standard Bible, following the Flipper Zero `bible_bsb` app in
-this repo (the Flipper code is not changed from here; everything lives under `garmin/`).
+This watch app is still the upstream Berean Standard Bible port. It was not converted to the King James Version: the bundled text, the verse-gap tests, and the section headings are BSB-specific. The Flipper app in this fork lives in `bible_kjv/`.
+
+Monkey C watch app for the Berean Standard Bible, following the upstream Flipper Zero `bible_bsb` app.
+This folder does not build the Flipper app.
 Current version: **0.9.9a** (About screen shows 0.9.9). Primary device Enduro 3; see the products
 in `manifest.xml`. Intentional `// POKE:` markers name the values meant to be tuned.
 

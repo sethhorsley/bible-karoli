@@ -114,7 +114,7 @@ pub fn handle_input(event: &InputEvent, state: &mut AppState) -> bool {
                     let osis_lower = crate::books::OSIS_BOOK_CODES[book_index].to_lowercase();
 
                     let verses = if let Some(all_verses) =
-                        crate::bsb_loader::load_chapter(&osis_lower, chapter)
+                        crate::kjv_loader::load_chapter(&osis_lower, chapter)
                     {
                         // Filter to the saved verse range
                         all_verses

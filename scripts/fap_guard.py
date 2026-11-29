@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Offline safety checks for Bible [BSB] before installing on a Flipper."""
+"""Offline safety checks for Bible [KJV] before installing on a Flipper."""
 
 from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -13,7 +14,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FAP = ROOT / "target/thumbv7em-none-eabihf/release/kindled_spark.fap"
 SDK_API = Path.home() / ".ufbt/current/sdk_headers/f7_sdk/targets/f7/api_symbols.csv"
-NM = Path.home() / ".ufbt/toolchain/arm64-darwin/bin/arm-none-eabi-nm"
+NM_CANDIDATES = (
+    Path.home() / ".ufbt/toolchain/arm64-darwin/bin/arm-none-eabi-nm",
+    Path.home() / ".ufbt/toolchain/x86_64-linux/bin/arm-none-eabi-nm",
+    Path.home() / ".ufbt/toolchain/current/bin/arm-none-eabi-nm",
+)
+
+
+def nm_tool() -> Path:
+    for path in NM_CANDIDATES:
+        if path.is_file():
+            return path
+    found = shutil.which("arm-none-eabi-nm")
+    if found:
+        return Path(found)
+    fail(
+        "arm-none-eabi-nm not found. Looked in "
+        + ", ".join(str(path) for path in NM_CANDIDATES)
+    )
 
 REQUIRED_RUSTFLAGS = {
     "-Z",
@@ -110,8 +128,8 @@ def check_runtime_manifest() -> None:
         fail("src/main.rs must declare rt::manifest!(...)")
 
     body = match.group("body")
-    if 'name = "Bible [BSB]"' not in body:
-        fail('runtime manifest must use name = "Bible [BSB]"')
+    if 'name = "Bible [KJV]"' not in body:
+        fail('runtime manifest must use name = "Bible [KJV]"')
 
     stack = re.search(r"stack_size\s*=\s*(\d+)", body)
     if not stack:
@@ -224,10 +242,8 @@ def valid_api_symbols() -> set[str]:
 
 
 def check_imports(path: Path) -> None:
-    if not NM.exists():
-        fail(f"arm-none-eabi-nm not found: {NM}")
     result = subprocess.run(
-        [str(NM), "-P", "-u", str(path)],
+        [str(nm_tool()), "-P", "-u", str(path)],
         check=True,
         text=True,
         stdout=subprocess.PIPE,

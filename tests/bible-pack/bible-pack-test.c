@@ -36,10 +36,10 @@ static void put_record(
 
 static size_t sample_pack(uint8_t* pack) {
     memset(pack, 0, 64);
-    pack[0] = 'B';
-    pack[1] = 'S';
-    pack[2] = 'B';
-    pack[3] = '1';
+    pack[0] = BIBLE_PACK_MAGIC_0;
+    pack[1] = BIBLE_PACK_MAGIC_1;
+    pack[2] = BIBLE_PACK_MAGIC_2;
+    pack[3] = BIBLE_PACK_MAGIC_3;
     write_u16(pack + 4, 3);
     write_u16(pack + 6, BIBLE_PACK_RECORD_SIZE);
     pack[8] = 11;
@@ -84,7 +84,7 @@ static void test_rejects_bad_header(void) {
 
     pack[0] = 'X';
     assert(!bible_pack_find(pack, len, 0, 1, &entry));
-    pack[0] = 'B';
+    pack[0] = BIBLE_PACK_MAGIC_0;
 
     write_u16(pack + 6, 8);
     assert(!bible_pack_find(pack, len, 0, 1, &entry));

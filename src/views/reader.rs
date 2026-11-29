@@ -188,7 +188,7 @@ fn max_scroll_offset(lines: &[crate::renderer::Line], max_visible: usize) -> usi
 fn load_full_chapter_into_state(state: &mut AppState, book_index: usize, chapter: u16) -> bool {
     let osis = books::OSIS_BOOK_CODES[book_index].to_lowercase();
     state.lines.clear();
-    if let Some(verses) = crate::bsb_loader::load_chapter(&osis, chapter) {
+    if let Some(verses) = crate::kjv_loader::load_chapter(&osis, chapter) {
         if verses.is_empty() {
             return false;
         }
@@ -403,7 +403,7 @@ fn do_save(state: &mut AppState) {
         let entry = crate::models::CollectionEntry {
             scripture_ref: ref_str,
             scripture_display_ref: passage.display_ref(),
-            scripture_translation: String::from("BSB"),
+            scripture_translation: String::from("KJV"),
             book_index: passage.book_index,
             chapter: passage.chapter,
             start_verse: passage.start_verse,
@@ -429,7 +429,7 @@ fn do_save(state: &mut AppState) {
 fn reload_lines(state: &mut AppState) {
     if let Some(ref passage) = state.passage {
         let osis = crate::books::OSIS_BOOK_CODES[passage.book_index].to_lowercase();
-        if let Some(all_verses) = crate::bsb_loader::load_chapter(&osis, passage.chapter) {
+        if let Some(all_verses) = crate::kjv_loader::load_chapter(&osis, passage.chapter) {
             let filtered: alloc::vec::Vec<crate::models::Verse> = if passage.start_verse > 0 {
                 all_verses
                     .into_iter()

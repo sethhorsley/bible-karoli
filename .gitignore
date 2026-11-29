@@ -7,8 +7,9 @@ bsb_*_sd/
 *.fap
 *.fapmeta
 *.elf
-bible_bsb/dist/
-bible_bsb/.vscode/compile_commands.json
+kjv_sd/
+bible_kjv/dist/
+bible_kjv/.vscode/compile_commands.json
 .DS_Store
 
 # Python

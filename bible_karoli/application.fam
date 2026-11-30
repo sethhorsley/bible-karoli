@@ -1,0 +1,19 @@
+App(
+    appid="bible_karoli",
+    name="Bible [Karoli]",
+    apptype=FlipperAppType.EXTERNAL,
+    fap_category="Media",
+    fap_version="1.0",
+    fap_author="dpshde",
+    fap_description="Offline Karoli Bible: browse and save passages, share with route.bible",
+    fap_icon="icon.png",
+    fap_file_assets="assets",
+    entry_point="bible_karoli_main",
+    stack_size=8 * 1024,
+    sources=["*.c"],
+    requires=[
+        "storage",
+        "gui",
+        "nfc",
+    ],
+)

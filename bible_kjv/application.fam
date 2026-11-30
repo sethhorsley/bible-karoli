@@ -1,0 +1,19 @@
+App(
+    appid="bible_kjv",
+    name="Bible [KJV]",
+    apptype=FlipperAppType.EXTERNAL,
+    fap_category="Media",
+    fap_version="1.0",
+    fap_author="dpshde",
+    fap_description="Browse and save KJV scripture passages with route.bible NFC sharing",
+    fap_icon="icon.png",
+    fap_file_assets="assets",
+    entry_point="bible_kjv_main",
+    stack_size=8 * 1024,
+    sources=["*.c"],
+    requires=[
+        "storage",
+        "gui",
+        "nfc",
+    ],
+)

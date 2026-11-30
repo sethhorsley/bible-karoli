@@ -1,0 +1,25 @@
+target/
+.venv/
+bsb_sd/
+bsb_local_sd/
+bsb_*_sd/
+*.jsonl
+*.fap
+*.fapmeta
+*.elf
+kjv_sd/
+bible_kjv/dist/
+bible_kjv/.vscode/compile_commands.json
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+
+
+# Personal sideload builds: generated sync-key override (tools/make_personal_sync.sh). Never commit.
+garmin/source/PersonalSync.mc
+garmin/personal/
+garmin/tmp-personal/
+tmp-beta*/
+*.bak*

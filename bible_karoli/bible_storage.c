@@ -3,6 +3,8 @@
 #include "bible_loader.h"
 #include "bible_books.h"
 #include "bible_time.h"
+#include "bible_json_writer.h"
+#include "bible_collection.h"
 
 #include <furi.h>
 #include <furi_hal_rtc.h>
@@ -24,97 +26,8 @@ static void bible_stamp_now(char* out, size_t out_len) {
     }
 }
 
-/* ============================================================================
- * Streaming JSON writer — 512-byte fixed buffer, writes directly to SD file
- * ============================================================================ */
-
-typedef struct {
-    File* file;
-    uint8_t buf[512];
-    uint16_t pos;
-    uint32_t total_written;
-    bool failed;
-} JsonWriter;
-
-static void json_writer_init(JsonWriter* w, File* file) {
-    furi_check(w);
-    furi_check(file);
-    memset(w, 0, sizeof(JsonWriter));
-    w->file = file;
-}
-
-static void json_writer_flush(JsonWriter* w) {
-    if(w->pos == 0 || w->failed) return;
-    size_t written = storage_file_write(w->file, w->buf, w->pos);
-    if(written != w->pos) {
-        w->failed = true;
-    } else {
-        w->total_written += written;
-    }
-    w->pos = 0;
-}
-
-static void json_writer_push_byte(JsonWriter* w, uint8_t b) {
-    if(w->pos >= sizeof(w->buf)) {
-        json_writer_flush(w);
-    }
-    w->buf[w->pos++] = b;
-}
-
-static void json_writer_push_bytes(JsonWriter* w, const uint8_t* bytes, size_t len) {
-    for(size_t i = 0; i < len; i++) {
-        json_writer_push_byte(w, bytes[i]);
-    }
-}
-
-static void json_writer_push_str(JsonWriter* w, const char* s) {
-    json_writer_push_bytes(w, (const uint8_t*)s, strlen(s));
-}
-
-static void json_writer_push_u16(JsonWriter* w, uint16_t n) {
-    char tmp[6];
-    uint8_t i = 0;
-    if(n == 0) {
-        tmp[i++] = '0';
-    } else {
-        while(n > 0) {
-            tmp[i++] = '0' + (n % 10);
-            n /= 10;
-        }
-    }
-    for(int j = i - 1; j >= 0; j--) {
-        json_writer_push_byte(w, (uint8_t)tmp[j]);
-    }
-}
-
-static void json_writer_push_escaped(JsonWriter* w, const char* s) {
-    const char* p = s;
-    while(*p != '\0') {
-        char c = *p;
-        if(c == '"') {
-            json_writer_push_str(w, "\\\"");
-        } else if(c == '\\') {
-            json_writer_push_str(w, "\\\\");
-        } else if(c == '\n') {
-            json_writer_push_str(w, "\\n");
-        } else if(c == '\r') {
-            json_writer_push_str(w, "\\r");
-        } else if(c == '\t') {
-            json_writer_push_str(w, "\\t");
-        } else {
-            json_writer_push_byte(w, (uint8_t)c);
-        }
-        p++;
-    }
-}
-
-static uint32_t json_writer_finish(JsonWriter* w) {
-    json_writer_flush(w);
-    return w->total_written;
-}
-
-static bool json_writer_ok(const JsonWriter* w) {
-    return !w->failed;
+static size_t collection_file_sink(void* ctx, const uint8_t* data, size_t len) {
+    return storage_file_write((File*)ctx, data, len);
 }
 
 /* Close and free `file` when non-NULL, then release RECORD_STORAGE.
@@ -157,39 +70,38 @@ bool bible_storage_save_collection(const BibleAppState* state) {
 
     storage_file_truncate(file);
 
-    JsonWriter w;
-    json_writer_init(&w, file);
+    BibleJsonWriter w;
+    bible_json_writer_init(&w, collection_file_sink, file);
 
-    json_writer_push_str(&w, "{\"version\":\"kindled-flipper-v2\",\"passages\":[");
+    bible_json_writer_push_str(&w, "{\"version\":\"kindled-flipper-v2\",\"passages\":[");
     for(uint8_t i = 0; i < state->collection_count; i++) {
         if(i > 0) {
-            json_writer_push_str(&w, ",");
+            bible_json_writer_push_str(&w, ",");
         }
         const BibleCollectionEntry* e = &state->collection[i];
-        json_writer_push_str(&w, "{\"scripture_ref\":\"");
-        json_writer_push_escaped(&w, e->scripture_ref);
-        json_writer_push_str(&w, "\",\"scripture_display_ref\":\"");
-        json_writer_push_escaped(&w, e->scripture_display_ref);
-        json_writer_push_str(&w, "\",\"scripture_translation\":\"");
-        json_writer_push_escaped(&w, e->scripture_translation);
-        json_writer_push_str(&w, "\",\"book_index\":");
-        json_writer_push_u16(&w, e->book_index);
-        json_writer_push_str(&w, ",\"chapter\":");
-        json_writer_push_u16(&w, e->chapter);
-        json_writer_push_str(&w, ",\"start_verse\":");
-        json_writer_push_u16(&w, e->start_verse);
-        json_writer_push_str(&w, ",\"end_verse\":");
-        json_writer_push_u16(&w, e->end_verse);
-        json_writer_push_str(&w, ",\"captured_at\":\"");
-        json_writer_push_escaped(&w, e->captured_at);
-        json_writer_push_str(&w, "\",\"note\":\"");
-        json_writer_push_escaped(&w, e->note);
-        json_writer_push_str(&w, "\"}");
+        bible_json_writer_push_str(&w, "{\"scripture_ref\":\"");
+        bible_json_writer_push_escaped(&w, e->scripture_ref);
+        bible_json_writer_push_str(&w, "\",\"scripture_display_ref\":\"");
+        bible_json_writer_push_escaped(&w, e->scripture_display_ref);
+        bible_json_writer_push_str(&w, "\",\"scripture_translation\":\"");
+        bible_json_writer_push_escaped(&w, e->scripture_translation);
+        bible_json_writer_push_str(&w, "\",\"book_index\":");
+        bible_json_writer_push_u16(&w, e->book_index);
+        bible_json_writer_push_str(&w, ",\"chapter\":");
+        bible_json_writer_push_u16(&w, e->chapter);
+        bible_json_writer_push_str(&w, ",\"start_verse\":");
+        bible_json_writer_push_u16(&w, e->start_verse);
+        bible_json_writer_push_str(&w, ",\"end_verse\":");
+        bible_json_writer_push_u16(&w, e->end_verse);
+        bible_json_writer_push_str(&w, ",\"captured_at\":\"");
+        bible_json_writer_push_escaped(&w, e->captured_at);
+        bible_json_writer_push_str(&w, "\",\"note\":\"");
+        bible_json_writer_push_escaped(&w, e->note);
+        bible_json_writer_push_str(&w, "\"}");
     }
-    json_writer_push_str(&w, "]}");
+    bible_json_writer_push_str(&w, "]}");
 
-    uint32_t total = json_writer_finish(&w);
-    bool ok = json_writer_ok(&w) && total > 0;
+    bool ok = bible_json_writer_finish(&w);
 
     bible_close_storage_file(file);
 
@@ -197,79 +109,16 @@ bool bible_storage_save_collection(const BibleAppState* state) {
 }
 
 /* ============================================================================
- * Collection JSON read — minimal byte scanner, chunked 1KB reads, max 2KB
+ * Collection JSON read — stream the whole file the writer is allowed to save
  * ============================================================================ */
 
-/* Find "key" starting from position start, return position of value start.
- * For string values, returns position after opening quote.
- * For numeric values, returns position of first digit.
- * Returns -1 if not found.
- */
-static int32_t find_key_value(
-    const uint8_t* data,
-    size_t len,
-    size_t start,
-    const char* key,
-    bool* out_is_string) {
-    size_t key_len = strlen(key);
-    size_t i = start;
+typedef struct {
+    File* file;
+} CollectionReadCtx;
 
-    while(i + key_len + 3 < len) {
-        if(data[i] == '"' && memcmp(&data[i + 1], key, key_len) == 0 &&
-           data[i + 1 + key_len] == '"') {
-            i += key_len + 2; /* skip past "key" */
-            /* skip colon and whitespace */
-            while(i < len && (data[i] == ':' || data[i] == ' ' || data[i] == '\t' ||
-                              data[i] == '\n' || data[i] == '\r')) {
-                i++;
-            }
-            if(i >= len) return -1;
-
-            if(data[i] == '"') {
-                *out_is_string = true;
-                return (int32_t)(i + 1); /* position after opening quote */
-            } else {
-                *out_is_string = false;
-                return (int32_t)i; /* position of first digit or value char */
-            }
-        }
-        i++;
-    }
-    return -1;
-}
-
-/* Extract string value (between quotes) into out buffer */
-static bool extract_string_value(
-    const uint8_t* data,
-    size_t len,
-    int32_t val_start,
-    char* out,
-    size_t out_len) {
-    if(val_start < 0 || (size_t)val_start >= len) return false;
-    size_t i = (size_t)val_start;
-    size_t j = 0;
-    while(i < len && data[i] != '"') {
-        if(j + 1 < out_len) {
-            out[j++] = (char)data[i];
-        }
-        i++;
-    }
-    if(j < out_len) {
-        out[j] = '\0';
-    }
-    return true;
-}
-
-/* Extract numeric value (digits only) */
-static uint16_t extract_u16_value(const uint8_t* data, size_t len, int32_t val_start) {
-    if(val_start < 0 || (size_t)val_start >= len) return 0;
-    uint16_t n = 0;
-    size_t i = (size_t)val_start;
-    while(i < len && data[i] >= '0' && data[i] <= '9') {
-        n = n * 10 + (data[i] - '0');
-        i++;
-    }
-    return n;
+static size_t collection_file_source(void* ctx, uint8_t* dst, size_t max_n) {
+    CollectionReadCtx* read_ctx = ctx;
+    return storage_file_read(read_ctx->file, dst, max_n);
 }
 
 bool bible_storage_load_collection(BibleAppState* state) {
@@ -298,140 +147,13 @@ bool bible_storage_load_collection(BibleAppState* state) {
         return true;
     }
 
-    /* Read in 1KB chunks, max 2KB total */
-    uint8_t chunk[BIBLE_READ_CHUNK];
-    uint8_t* buf = NULL;
-    size_t total = 0;
-    size_t capacity = 0;
-    bool oom = false;
-
-    while(total < BIBLE_MAX_COLLECTION_SIZE) {
-        size_t n = storage_file_read(file, chunk, sizeof(chunk));
-        if(n == 0) break;
-
-        if(total + n > BIBLE_MAX_COLLECTION_SIZE) {
-            n = BIBLE_MAX_COLLECTION_SIZE - total;
-        }
-
-        if(total + n > capacity) {
-            size_t new_cap = capacity + BIBLE_READ_CHUNK;
-            if(new_cap > BIBLE_MAX_COLLECTION_SIZE) {
-                new_cap = BIBLE_MAX_COLLECTION_SIZE;
-            }
-            size_t old_bytes = buf ? capacity + 1 : 0;
-            uint8_t* new_buf = bible_heap_grow(buf, old_bytes, new_cap + 1);
-            if(!new_buf) {
-                oom = true;
-                break;
-            }
-            buf = new_buf;
-            capacity = new_cap;
-        }
-
-        if(!buf) {
-            oom = true;
-            break;
-        }
-
-        memcpy(buf + total, chunk, n);
-        total += n;
-    }
-
+    CollectionReadCtx read_ctx = {.file = file};
+    bool ok = bible_collection_load_from(state, collection_file_source, &read_ctx);
     bible_close_storage_file(file);
-
-    if(oom) {
-        free(buf);
+    if(!ok) {
         bible_toast_set(&state->toast, "OOM");
         return false;
     }
-
-    if(total == 0 || buf == NULL) {
-        free(buf);
-        state->collection_count = 0;
-        state->collection_loaded = true;
-        return true;
-    }
-
-    buf[total] = '\0';
-
-    /* Parse JSON — find passages array entries */
-    state->collection_count = 0;
-    size_t i = 0;
-
-    while(i < total && state->collection_count < BIBLE_MAX_COLLECTION) {
-        bool is_string = false;
-
-        int32_t ref_start = find_key_value(buf, total, i, "scripture_ref", &is_string);
-        if(ref_start < 0) break;
-
-        /* Ensure collection array has room. Do not write through a NULL buffer. */
-        if(!bible_collection_ensure(state, state->collection_count + 1) || !state->collection) {
-            free(buf);
-            bible_toast_set(&state->toast, "OOM");
-            return false;
-        }
-
-        BibleCollectionEntry* e = &state->collection[state->collection_count];
-        memset(e, 0, sizeof(BibleCollectionEntry));
-
-        extract_string_value(buf, total, ref_start, e->scripture_ref, sizeof(e->scripture_ref));
-
-        int32_t display_ref_start =
-            find_key_value(buf, total, (size_t)ref_start, "scripture_display_ref", &is_string);
-        if(display_ref_start >= 0) {
-            extract_string_value(
-                buf,
-                total,
-                display_ref_start,
-                e->scripture_display_ref,
-                sizeof(e->scripture_display_ref));
-        }
-
-        int32_t trans_start =
-            find_key_value(buf, total, (size_t)ref_start, "scripture_translation", &is_string);
-        if(trans_start >= 0) {
-            extract_string_value(
-                buf,
-                total,
-                trans_start,
-                e->scripture_translation,
-                sizeof(e->scripture_translation));
-        }
-
-        int32_t book_idx_start =
-            find_key_value(buf, total, (size_t)ref_start, "book_index", &is_string);
-        e->book_index = (uint8_t)extract_u16_value(buf, total, book_idx_start);
-
-        int32_t chapter_start =
-            find_key_value(buf, total, (size_t)ref_start, "chapter", &is_string);
-        e->chapter = extract_u16_value(buf, total, chapter_start);
-
-        int32_t start_verse_start =
-            find_key_value(buf, total, (size_t)ref_start, "start_verse", &is_string);
-        e->start_verse = extract_u16_value(buf, total, start_verse_start);
-
-        int32_t end_verse_start =
-            find_key_value(buf, total, (size_t)ref_start, "end_verse", &is_string);
-        e->end_verse = extract_u16_value(buf, total, end_verse_start);
-
-        int32_t captured_start =
-            find_key_value(buf, total, (size_t)ref_start, "captured_at", &is_string);
-        if(captured_start >= 0) {
-            extract_string_value(
-                buf, total, captured_start, e->captured_at, sizeof(e->captured_at));
-        }
-
-        int32_t note_start = find_key_value(buf, total, (size_t)ref_start, "note", &is_string);
-        if(note_start >= 0) {
-            extract_string_value(buf, total, note_start, e->note, sizeof(e->note));
-        }
-
-        state->collection_count++;
-        i = (size_t)ref_start + 1; /* advance past this entry */
-    }
-
-    free(buf);
-    state->collection_loaded = true;
     return true;
 }
 

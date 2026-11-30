@@ -7,9 +7,9 @@ bsb_*_sd/
 *.fap
 *.fapmeta
 *.elf
-kjv_sd/
-bible_kjv/dist/
-bible_kjv/.vscode/compile_commands.json
+karoli_sd/
+bible_karoli/dist/
+bible_karoli/.vscode/compile_commands.json
 .DS_Store
 
 # Python

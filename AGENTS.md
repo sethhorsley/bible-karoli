@@ -1,6 +1,6 @@
 # Agent Reference: Flipper Interaction & Tooling
 
-This document provides raw CLI commands and canonical references for interacting with the Flipper Zero device and developing the **Bible [KJV]** app.
+This document provides raw CLI commands and canonical references for interacting with the Flipper Zero device and developing the **Bible [Karoli]** app.
 
 ## Connected Device
 
@@ -62,7 +62,7 @@ qFlipper --cli restore ./backup.tar.gz
 
 ## Project Build & Deploy
 
-This repo has two Flipper apps. The C app in `bible_kjv/` is the one that ships (`bible_kjv`, built with ufbt from that directory, installed at `/ext/apps/Media/bible_kjv.fap`). The Rust prototype in `src/` uses [flipperzero-rs](https://github.com/flipperzero-rs/flipperzero-rs). Its root `application.fam` defines an external build step via Cargo and still uses the package name `kindled_spark`. The `garmin/` folder is still the upstream Berean Standard Bible watch app and has not been converted.
+This repo has two Flipper apps. The C app in `bible_karoli/` is the one that ships (`bible_karoli`, built with ufbt from that directory, installed at `/ext/apps/Media/bible_karoli.fap`). The Rust prototype in `src/` uses [flipperzero-rs](https://github.com/flipperzero-rs/flipperzero-rs). Its root `application.fam` defines an external build step via Cargo and still uses the package name `kindled_spark`. The `garmin/` folder is still the upstream Berean Standard Bible watch app and has not been converted.
 
 ### Prerequisites
 ```sh
@@ -72,8 +72,8 @@ rustup target add thumbv7em-none-eabihf
 
 ### Build
 ```sh
-# C app. Run ufbt from bible_kjv/, not the repo root.
-cd bible_kjv && ufbt
+# C app. Run ufbt from bible_karoli/, not the repo root.
+cd bible_karoli && ufbt
 
 # Rust prototype
 cargo build --release
@@ -88,7 +88,7 @@ path for the Rust app. Its `.fap` is:
 target/thumbv7em-none-eabihf/release/kindled_spark.fap
 ```
 
-The C app's `.fap` is `bible_kjv/dist/bible_kjv.fap`.
+The C app's `.fap` is `bible_karoli/dist/bible_karoli.fap`.
 
 ### Deploy
 Close the running app first (`loader close`), then install the C app:
@@ -96,34 +96,37 @@ Close the running app first (`loader close`), then install the C app:
 ```sh
 python3 /Users/user/.ufbt/current/scripts/storage.py \
   -p /dev/cu.usbmodemflip_Yxoybo1 \
-  send -f bible_kjv/dist/bible_kjv.fap \
-  /ext/apps/Media/bible_kjv.fap
+  send -f bible_karoli/dist/bible_karoli.fap \
+  /ext/apps/Media/bible_karoli.fap
 ```
 
 The Rust prototype installs to `/ext/apps/Media/kindled_spark.fap`. One serial
 connection at a time.
 
-### Prepare KJV Data
+### Prepare Károli Data
 The shipping C app bundles the chapter text. `fap_file_assets="assets"` installs
-`bible_kjv/assets/kjv.pack` to `/ext/apps_assets/bible_kjv/kjv.pack`. Rebuild that
+`bible_karoli/assets/karoli.pack` to `/ext/apps_assets/bible_karoli/karoli.pack`. Rebuild that
 pack with:
 ```sh
-python3 scripts/fetch_kjv.py --output kjv_sd/ --pack bible_kjv/assets/kjv.pack
+python3 scripts/fetch_karoli.py --output karoli_sd/ --pack bible_karoli/assets/karoli.pack
 ```
 
-The text is the public-domain King James Version from
-[aruljohn/Bible-kjv](https://github.com/aruljohn/Bible-kjv) commit
-`a9aa4e55afbb3e095f57e4b14cd1f22c5ee8d7c9`. See `scripts/fetch_kjv.py` for
-italics, headings, and the Flipper size limits.
+The text is the public-domain 1908 revised Károli from
+[balint-szabo-hungary/hungarian-bible-translations](https://github.com/balint-szabo-hungary/hungarian-bible-translations)
+commit `e02316dbc00f060b0d5c7294eb91b0cdbbdcd77b`, transcribed from
+[MEK 00161](http://mek.oszk.hu/00100/00161/). See `scripts/fetch_karoli.py` for
+the verse-count check and the Flipper size limits. Hungarian letters are drawn
+with the Spleen-derived font in `bible_karoli/bible_font.c`.
 
 Saved passages for the C app are stored at:
 ```
-/ext/apps_data/bible_kjv/collection.json
+/ext/apps_data/bible_karoli/collection.json
 ```
 
 The Rust prototype in `src/` reads loose chapter JSON from
-`/ext/apps_data/kindled_spark/kjv/`. Copy the `kjv_sd/` tree there. Its
+`/ext/apps_data/kindled_spark/karoli/`. Copy the `karoli_sd/` tree there. Its
 collection file stays at `/ext/apps_data/kindled_spark/collection.json`.
+The prototype still draws with FontPrimary, so accents show in the C app.
 
 ## Debugging & Runtime Learnings
 
@@ -152,7 +155,7 @@ If your Rust FAP causes a BusFault / HardFault on launch, check in this order:
 2. **Do NOT run `fastfap.py` on relocatable Rust FAPs** — The `fastfap.py` script from the ufbt toolchain corrupts relocatable Rust output. Install the raw Cargo-built `.fap` directly. The `validate.sh` in this repo skips `fastfap.py` entirely.
 
 3. **Stack size** — Set explicitly in both places:
-   - `src/main.rs`: `rt::manifest!(name = "Bible [KJV]", stack_size = 4096);`
+   - `src/main.rs`: `rt::manifest!(name = "Bible [Karoli]", stack_size = 4096);`
    - `application.fam`: `stack_size=4 * 1026`
    - If still crashing, temporarily bump to `8192` as a diagnostic.
 

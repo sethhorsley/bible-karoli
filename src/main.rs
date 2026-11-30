@@ -1,4 +1,4 @@
-//! Bible [KJV] — Flipper Zero KJV Scripture Reader
+//! Bible [Karoli] — Flipper Zero Károli scripture reader
 
 #![no_std]
 #![no_main]
@@ -14,7 +14,7 @@ use flipperzero_sys as sys;
 use flipperzero_sys::furi::UnsafeRecord;
 
 mod books;
-mod kjv_loader;
+mod karoli_loader;
 mod models;
 mod nfc_share;
 mod renderer;
@@ -24,7 +24,7 @@ mod views;
 
 use views::{AppState, InputEvent};
 
-rt::manifest!(name = "Bible [KJV]", stack_size = 4096);
+rt::manifest!(name = "Bible [Karoli]", stack_size = 4096);
 rt::entry!(main);
 
 extern "C" fn draw_callback(canvas: *mut sys::Canvas, ctx: *mut core::ffi::c_void) {

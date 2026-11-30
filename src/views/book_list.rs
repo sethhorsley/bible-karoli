@@ -7,24 +7,28 @@ const LINE_HEIGHT: i32 = 10;
 const HEADER_HEIGHT: i32 = 12;
 const MARGIN_X: i32 = 2;
 
-const FILTER_CHARS: [char; 21] = [
-    'A', 'C', 'D', 'E', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'Z', '1',
-    '2', '3',
+const FILTER_CHARS: [char; 23] = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'Z', '1',
+    '2', '3', '4', '5',
 ];
 
+fn fold_letter(c: char) -> char {
+    match c {
+        'á' | 'Á' => 'A',
+        'é' | 'É' => 'E',
+        'í' | 'Í' => 'I',
+        'ó' | 'ö' | 'ő' | 'Ó' | 'Ö' | 'Ő' => 'O',
+        'ú' | 'ü' | 'ű' | 'Ú' | 'Ü' | 'Ű' => 'U',
+        other if other.is_ascii_lowercase() => ((other as u8) - 32) as char,
+        other => other,
+    }
+}
+
 fn book_matches_filter(name: &str, filter: char) -> bool {
-    let mut chars = name.chars();
-    if let Some(c) = chars.next() {
-        if c == filter {
-            return true;
-        }
+    match name.chars().next() {
+        Some(c) => fold_letter(c) == filter,
+        None => false,
     }
-    if let Some(first_letter) = name.chars().find(|c| c.is_ascii_alphabetic()) {
-        if first_letter == filter {
-            return true;
-        }
-    }
-    false
 }
 
 pub fn get_filtered_books(filter_idx: usize) -> Vec<usize> {

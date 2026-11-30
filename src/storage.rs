@@ -412,7 +412,7 @@ fn escape_json_str(out: &mut String, s: &str) {
 /// Load verses for a CollectionEntry from the SD card, filtered to the saved range.
 fn load_verses_for_entry(entry: &CollectionEntry) -> Vec<Verse> {
     let osis_lower = crate::books::OSIS_BOOK_CODES[entry.book_index].to_lowercase();
-    if let Some(all_verses) = crate::kjv_loader::load_chapter(&osis_lower, entry.chapter) {
+    if let Some(all_verses) = crate::karoli_loader::load_chapter(&osis_lower, entry.chapter) {
         all_verses
             .into_iter()
             .filter(|v| v.number >= entry.start_verse && v.number <= entry.end_verse)

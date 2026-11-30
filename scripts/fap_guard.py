@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline safety checks for Bible [KJV] before installing on a Flipper."""
+"""Offline safety checks for Bible [Karoli] before installing on a Flipper."""
 
 from __future__ import annotations
 
@@ -128,8 +128,8 @@ def check_runtime_manifest() -> None:
         fail("src/main.rs must declare rt::manifest!(...)")
 
     body = match.group("body")
-    if 'name = "Bible [KJV]"' not in body:
-        fail('runtime manifest must use name = "Bible [KJV]"')
+    if 'name = "Bible [Karoli]"' not in body:
+        fail('runtime manifest must use name = "Bible [Karoli]"')
 
     stack = re.search(r"stack_size\s*=\s*(\d+)", body)
     if not stack:

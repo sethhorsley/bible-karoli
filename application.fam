@@ -1,11 +1,11 @@
 App(
     appid="kindled_spark",
-    name="Bible [KJV]",
+    name="Bible [Karoli]",
     apptype=FlipperAppType.EXTERNAL,
     fap_category="Media",
     fap_version="1.0",
     fap_author="dpshde",
-    fap_description="Rust prototype: browse and save KJV passages with route.bible NFC sharing",
+    fap_description="Rust prototype of the Karoli reader. The shipping app is bible_karoli.",
     fap_icon="icon.png",
     entry_point="kindled_spark_app",
     stack_size=4 * 1024,

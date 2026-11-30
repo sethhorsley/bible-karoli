@@ -1,4 +1,4 @@
-/// Views module for Bible [KJV]
+/// Views module for Bible [Karoli]
 use alloc::string::String;
 use alloc::vec::Vec;
 use flipperzero_sys as sys;
